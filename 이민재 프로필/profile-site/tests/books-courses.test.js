@@ -596,9 +596,10 @@ test('new book is first for returning visitors without changing their draft byte
   assert.deepEqual(titleTexts(books, 'book-card__title'), [expectedBooks[0].title, ...base.publications.map((book) => book.title)]);
   assert.equal(storage.get('profileDraft.contentV1'), original);
 });
-test('home introduction features the contributed chapter and its direct book link', () => {
+test('the new book is listed under Books without a home introduction callout', () => {
   const homepage = read('index.html');
   const hero = homepage.slice(homepage.indexOf('id="hero"'), homepage.indexOf('id="proof"'));
-  assert.ok(hero.includes('https://www.yes24.com/product/goods/201309372'));
-  assert.ok(hero.includes('콘텐츠 인플레이션 시대, 맥락이 배움의 깊이를 결정한다'));
+  assert.ok(!hero.includes('https://www.yes24.com/product/goods/201309372'));
+  assert.ok(!hero.includes('profile-hero__new-book'));
+  assert.equal(published.publications[0].link, 'https://www.yes24.com/product/goods/201309372');
 });
