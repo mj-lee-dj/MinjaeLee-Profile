@@ -229,6 +229,23 @@
   ],
   "publications": [
     {
+      "id": "pub_20261125_future_education_trends",
+      "visible": true,
+      "title": "2027 대한민국 미래 교육 트렌드",
+      "publisher": "뜨인돌",
+      "year": "2026",
+      "description": "현장 교육전문가 30명의 공저. 이민재는 1부 첫 장 「콘텐츠 인플레이션 시대, 맥락이 배움의 깊이를 결정한다」를 집필했습니다.",
+      "previewDesc": "콘텐츠가 넘치는 시대, 교실의 맥락이 배움의 깊이를 어떻게 바꾸는지 이야기합니다.",
+      "link": "https://www.yes24.com/product/goods/201309372",
+      "images": [],
+      "image": "",
+      "tags": [
+        "신간",
+        "공저",
+        "미래교육"
+      ]
+    },
+    {
       "id": "pub_1",
       "visible": true,
       "title": "Google로 칼퇴하는 교사들의 시크릿",

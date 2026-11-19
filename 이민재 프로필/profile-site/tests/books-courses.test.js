@@ -9,6 +9,7 @@ const read = (name) => fs.readFileSync(path.join(root, name), 'utf8');
 const published = JSON.parse(read('data_v3.json'));
 const plain = (value) => JSON.parse(JSON.stringify(value));
 const expectedBooks = [
+  ['pub_20261125_future_education_trends', '2027 대한민국 미래 교육 트렌드', '뜨인돌', '2026', '201309372'],
   ['pub_1', 'Google로 칼퇴하는 교사들의 시크릿', '교사크리에이터협회', '2025', '144246572'],
   ['pub_mlrv9tugxeozh', '그리와 로미의 제미나이 탐험대', '앤써북', '2026', '178064014'],
   ['pub_2', '그리와 로미의 구글 탐험대', '앤써북', '2025', '155119009'],
@@ -194,12 +195,12 @@ function styles(rules, target, width) {
 }
 const compact = (value) => (value || '').replace(/\s+/g, '');
 
-test('the original four books and three course records remain in both published feeds', () => {
+test('the five books and three course records remain in both published feeds', () => {
   const context = vm.createContext({});
   vm.runInContext(read('data_v3.js'), context);
   const jsData = vm.runInContext('profileData', context);
   for (const key of ['publications', 'onlineCourses']) assert.deepEqual(plain(jsData[key]), published[key]);
-  assert.equal(published.publications.length, 4);
+  assert.equal(published.publications.length, 5);
   published.publications.forEach((book, index) => {
     const { cover, ...expected } = expectedBooks[index];
     assert.deepEqual(Object.fromEntries(Object.keys(expected).map((key) => [key, book[key]])), expected);
@@ -214,7 +215,7 @@ test('the original four books and three course records remain in both published 
 test('books render full visible titles, the same cover URLs and the same publisher/year/link', () => {
   const { books, nodes } = render();
   const cards = byClass(books, 'book-card');
-  assert.equal(cards.length, 4);
+  assert.equal(cards.length, 5);
   cards.forEach((card, index) => {
     const expected = expectedBooks[index];
     const title = one(byClass(card, 'book-card__title'), 'one visible book title');
@@ -228,8 +229,8 @@ test('books render full visible titles, the same cover URLs and the same publish
     assertExternalLink(one(byTag(card, 'a'), 'one book destination'), expected.link);
     assert.equal(text(one(byClass(card, 'book-card__meta'), 'book metadata')), `${expected.publisher} · ${expected.year}`);
   });
-  assert.equal(nodes.get('bookCount').textContent, '4권');
-  assert.equal(nodes.get('booksCountLabel').textContent, '/ 04');
+  assert.equal(nodes.get('bookCount').textContent, '5권');
+  assert.equal(nodes.get('booksCountLabel').textContent, '/ 05');
 });
 
 test('every course has one whole-card link with its intended cover above the full title, provider, credit and inline arrow', () => {
@@ -355,9 +356,9 @@ test('explicit visibility flags are honored before rendering and counting', () =
   const { books, courses, nodes } = render(data);
   assert.deepEqual(titleTexts(books, 'book-card__title'), expectedBooks.slice(1).map((item) => item.title));
   assert.deepEqual(titleTexts(courses, 'course-card__title'), [expectedCourses[0].title, expectedCourses[2].title]);
-  assert.equal(nodes.get('bookCount').textContent, '3권');
+  assert.equal(nodes.get('bookCount').textContent, '4권');
   assert.equal(nodes.get('courseCount').textContent, '2과정');
-  assert.equal(nodes.get('booksCountLabel').textContent, '/ 03');
+  assert.equal(nodes.get('booksCountLabel').textContent, '/ 04');
   assert.equal(nodes.get('coursesCountLabel').textContent, '/ 02');
 });
 
@@ -383,7 +384,7 @@ test('saved local title, order, images, links and visibility survive the redesig
   assertExternalLink(byTag(courses, 'a')[0], draft.onlineCourses[0].link);
   assert.equal(text(byClass(courses, 'course-card__provider')[0]), '로컬 연수원');
   assert.equal(text(byClass(courses, 'course-card__credit')[0]), '2학점');
-  assert.equal(nodes.get('bookCount').textContent, '3권');
+  assert.equal(nodes.get('bookCount').textContent, '4권');
   assert.equal(nodes.get('courseCount').textContent, '2과정');
   assert.equal(storage.get('profileDraft.contentV1'), serialized, 'rendering does not overwrite the local draft');
 });
@@ -583,4 +584,21 @@ test('titles stay fully readable, images use contain, and keyboard focus is visi
   assert.ok(rules.some((rule) => /\.course-card__link:focus-visible/.test(rule.selector) &&
     Object.entries(rule.declarations).some(([key, value]) => /outline|box-shadow/.test(key) && !/^(none|0)$/.test(value))), 'keyboard focus treatment');
   assert.doesNotMatch(css, /-webkit-line-clamp\s*:\s*\d|(?<!-)line-clamp\s*:\s*\d/);
+});
+
+test('new book is first for returning visitors without changing their draft bytes or old book order', () => {
+  const base = plain(render(published, { loadStore: true }).context.window.ProfileContentStore.state);
+  base.contentMigrationIds = base.contentMigrationIds.filter((id) => id !== '2026-11-future-education-book');
+  base.publications = base.publications.slice(1).reverse();
+  const original = JSON.stringify(base);
+  const storage = new Map([['profileDraft.contentV1', original]]);
+  const { books } = render(published, { storage, loadStore: true });
+  assert.deepEqual(titleTexts(books, 'book-card__title'), [expectedBooks[0].title, ...base.publications.map((book) => book.title)]);
+  assert.equal(storage.get('profileDraft.contentV1'), original);
+});
+test('home introduction features the contributed chapter and its direct book link', () => {
+  const homepage = read('index.html');
+  const hero = homepage.slice(homepage.indexOf('id="hero"'), homepage.indexOf('id="proof"'));
+  assert.ok(hero.includes('https://www.yes24.com/product/goods/201309372'));
+  assert.ok(hero.includes('콘텐츠 인플레이션 시대, 맥락이 배움의 깊이를 결정한다'));
 });

@@ -107,6 +107,26 @@
     }
   }
 
+  const newBookId = 'pub_20261125_future_education_trends';
+  const newBookMigration = '2026-11-future-education-book';
+  function promoteNewBook(books) {
+    const book = books.find((item) => item.id === newBookId);
+    return book ? [book, ...books.filter((item) => item.id !== newBookId)] : books;
+  }
+
+  function reconcileNewBook(state) {
+    if (state.contentMigrationIds.includes(newBookMigration)) return state;
+    const book = sourceCollections.publications.find((item) => item.id === newBookId);
+    if (!book) return state;
+    const existing = state.publications.find((item) => item.id === newBookId);
+    const sameLink = state.publications.find((item) => item.link === book.link);
+    if (existing) state.publications = promoteNewBook(state.publications);
+    else if (sameLink) state.publications = [sameLink, ...state.publications.filter((item) => item !== sameLink)];
+    else state.publications.unshift(normalizeItem('publications', book, 0));
+    state.contentMigrationIds.push(newBookMigration);
+    return state;
+  }
+
   function orderDefaultBooks(books) {
     const priorities = [/^Google로 칼퇴/, /제미나이 탐험대/, /구글 탐험대/, /AI 메이커 스케치북/];
     const remaining = [...books];
@@ -379,10 +399,11 @@
     collectionKeys.forEach((section) => {
       const source = clone(sourceCollections[section]);
       const ordered = section === 'publications'
-        ? orderLegacyBooks(orderDefaultBooks(source))
+        ? promoteNewBook(orderLegacyBooks(orderDefaultBooks(source)))
         : source;
       state[section] = ordered.map((item, index) => normalizeItem(section, item, index)).filter(Boolean);
     });
+    reconcileNewBook(state);
     reconcileCnuImages(state);
     reconcileNotebookWatchOrder(state);
     reconcileLiveFourThumbnail(state);
@@ -490,6 +511,7 @@
       reconcileGalaxyMaterials(value);
       reconcileGalaxySelectedImages(value);
       reconcileCnuImages(value);
+      reconcileNewBook(value);
       return value;
     } catch (error) {
       console.warn('손상된 통합 콘텐츠 초안을 기본값으로 복구했습니다.', error);
@@ -499,6 +521,7 @@
 
   function save(candidate) {
     const value = normalize(candidate);
+    if (sourceCollections.publications.some((book) => book.id === newBookId) && !value.contentMigrationIds.includes(newBookMigration)) value.contentMigrationIds.push(newBookMigration);
     // A subsequent explicit reorder must remain chosen after publish/reload.
     if (liveFourThumbnailPublished() && !value.contentMigrationIds.includes(liveFourThumbnailId)) value.contentMigrationIds.push(liveFourThumbnailId);
     if (notebookWatchOrderPublished() && !value.contentMigrationIds.includes(notebookWatchOrderId)) value.contentMigrationIds.push(notebookWatchOrderId);
