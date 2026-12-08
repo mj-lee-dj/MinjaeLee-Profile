@@ -2,7 +2,15 @@
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "routes": [
     {
-      "src": "/admin(?:\\.html)?",
+      "src": "/admin",
+      "dest": "/api/admin-page",
+      "headers": {
+        "X-Robots-Tag": "noindex, nofollow, noarchive",
+        "Cache-Control": "no-store"
+      }
+    },
+    {
+      "src": "/admin\\.html",
       "status": 403,
       "headers": {
         "X-Robots-Tag": "noindex, nofollow, noarchive",
