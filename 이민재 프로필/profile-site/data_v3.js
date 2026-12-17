@@ -399,18 +399,14 @@ const profileData = {
     {
       "id": "lectures_20261207_hosudon_notebook",
       "visible": true,
-      "title": "NotebookLM을 활용한 수업자료 분석 및 학습자료 제작",
+      "title": "Gemini Notebook을 활용한 수업자료 분석 및 학습자료 제작",
       "org": "호수돈여자중학교 · 2026.12.07 · 강의 자료",
       "year": "2026",
       "category": "Google",
       "topic": "Google",
       "link": "",
-      "images": [
-        "uploads/20261207-hosudon-notebook-1.webp",
-        "uploads/20261207-hosudon-notebook-2.webp",
-        "uploads/20261207-hosudon-notebook-3.webp"
-      ],
-      "image": "uploads/20261207-hosudon-notebook-1.webp",
+      "images": [],
+      "image": "",
       "highlight": false
     },
     {
@@ -434,8 +430,8 @@ const profileData = {
     {
       "id": "lectures_20261201_west_dcc_digital_education",
       "visible": true,
-      "title": "2026년 대전 서부 디지털 교육혁신 연수",
-      "org": "대전서부교육지원청 · 대전컨벤션센터(DCC) · 2026.12.01",
+      "title": "Gemini Notebook 활용으로 수업 자료 제작과 업무 효율성 높이기",
+      "org": "2026년 대전 서부 디지털 교육혁신 연수 · 대전컨벤션센터(DCC) · 2026.12.01",
       "year": "2026",
       "category": "Google",
       "topic": "Google",
@@ -451,8 +447,8 @@ const profileData = {
     {
       "id": "lectures_20261130_daedeok_ai_focused_school",
       "visible": true,
-      "title": "대덕초 AI 중점학교 교원연수",
-      "org": "대덕초등학교 · 2026.11.30",
+      "title": "AI를 켰는데, 왜 나는 여전히 바쁠까?",
+      "org": "대덕초 AI 중점학교 교원연수 · 2026.11.30",
       "year": "2026",
       "category": "교사 업무·학급경영",
       "topic": "교사 업무·학급경영",
@@ -485,8 +481,8 @@ const profileData = {
     {
       "id": "lectures_20261118_west_district6_teachers",
       "visible": true,
-      "title": "대전 서부 6지구 자율장학",
-      "org": "대전 서부 6지구 · 2026.11.18",
+      "title": "AI 시대, 수업과 일의 흐름을 바꾸다",
+      "org": "대전 서부 6지구 자율장학 · 2026.11.18",
       "year": "2026",
       "category": "AI",
       "topic": "AI",
@@ -502,7 +498,7 @@ const profileData = {
     {
       "id": "lectures_20261117_chungbuk_master_teachers",
       "visible": true,
-      "title": "충북 수석교사 메타교육 연구회",
+      "title": "교실 속 인공지능 활용 트렌드 따라잡기",
       "org": "충북 수석교사 메타교육 연구회 · 2026.11.17",
       "year": "2026",
       "category": "AI",

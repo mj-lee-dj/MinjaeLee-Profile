@@ -502,6 +502,50 @@
     return state;
   }
 
+  const priorArchiveLabels = {
+    "lectures_20261118_west_district6_teachers": {
+      "title": "대전 서부 6지구 자율장학",
+      "org": "대전 서부 6지구 · 2026.11.18"
+    },
+    "lectures_20261117_chungbuk_master_teachers": {
+      "title": "충북 수석교사 메타교육 연구회",
+      "org": "충북 수석교사 메타교육 연구회 · 2026.11.17"
+    },
+    "lectures_20261130_daedeok_ai_focused_school": {
+      "title": "대덕초 AI 중점학교 교원연수",
+      "org": "대덕초등학교 · 2026.11.30"
+    },
+    "lectures_20261201_west_dcc_digital_education": {
+      "title": "2026년 대전 서부 디지털 교육혁신 연수",
+      "org": "대전서부교육지원청 · 대전컨벤션센터(DCC) · 2026.12.01"
+    },
+    "lectures_20261207_hosudon_notebook": {
+      "title": "NotebookLM을 활용한 수업자료 분석 및 학습자료 제작",
+      "org": "호수돈여자중학교 · 2026.12.07 · 강의 자료",
+      "images": [
+        "uploads/20261207-hosudon-notebook-1.webp",
+        "uploads/20261207-hosudon-notebook-2.webp",
+        "uploads/20261207-hosudon-notebook-3.webp"
+      ]
+    }
+  };
+  function reconcileArchiveTitles(state) {
+    for (const item of state.lectures) {
+      if (!Object.hasOwn(priorArchiveLabels, item.id)) continue;
+      const previous = priorArchiveLabels[item.id];
+      const published = sourceCollections.lectures.find((entry) => entry.id === item.id);
+      if (!published || published.title === previous.title) continue;
+      if (item.title === previous.title) item.title = published.title;
+      if (item.org === previous.org) item.org = published.org;
+      // Retire the exact superseded gallery, preserving custom images and deletions.
+      if (previous.images && JSON.stringify(normalizedImages(item)) === JSON.stringify(previous.images)) {
+        item.images = normalizedImages(published);
+        item.image = item.images[0] || '';
+      }
+    }
+    return state;
+  }
+
   function load() {
     let stored = '';
     try {
@@ -539,7 +583,7 @@
       reconcileGalaxySelectedImages(value);
       reconcileCnuImages(value);
       reconcileNewBook(value);
-      return value;
+      return reconcileArchiveTitles(value);
     } catch (error) {
       console.warn('손상된 통합 콘텐츠 초안을 기본값으로 복구했습니다.', error);
       return defaultState();
