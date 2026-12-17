@@ -226,6 +226,29 @@
     return state;
   }
 
+  const decemberWatchIds = [
+    'youtubeVideos_20261206_ges_deeper_understanding',
+    'youtubeVideos_20261210_rocket_canva_bulk_graduation',
+  ];
+  function reconcileDecemberWatch(state, seenWatchIds) {
+    const youtubeId = (link) => String(link || '').match(/(?:youtu\.be\/|youtube\.com\/(?:watch\?(?:[^#]*&)?v=|embed\/|live\/|shorts\/))([\w-]{11})/)?.[1];
+    const additions = decemberWatchIds.flatMap((id) => {
+      if (seenWatchIds.has(id)) return [];
+      const published = sourceCollections.youtubeVideos.find((item) => item.id === id);
+      if (!published) return [];
+      const broadcastId = youtubeId(published.link);
+      if (state.youtubeVideos.some((item) => item.id === id || item.link === published.link ||
+        (broadcastId && youtubeId(item.link) === broadcastId))) return [];
+      return [normalizeItem('youtubeVideos', published, 0)];
+    }).filter(Boolean);
+    if (!additions.length) return state;
+    const rank = new Map(decemberWatchIds.map((id, index) => [id, index]));
+    const featured = [...additions, ...state.youtubeVideos.filter((item) => rank.has(item.id))];
+    featured.sort((a, b) => rank.get(a.id) - rank.get(b.id));
+    state.youtubeVideos = [...featured, ...state.youtubeVideos.filter((item) => !rank.has(item.id))];
+    return state;
+  }
+
   function reconcileLectureCategoryCorrection(state) {
     if (state.contentMigrationIds.includes(lectureCategoryCorrection.id)) return state;
     const published = sourceCollections.lectures.find((item) => item.id === lectureCategoryCorrection.lectureId);
@@ -243,11 +266,13 @@
 
   const canvaWatchOrderId = '2026-10-26-canva-watch-first';
   const canvaWatchId = 'youtubeVideos_20261007_canva_korea';
-  const canvaWatchFirst = () => sourceCollections.youtubeVideos[0]?.id === canvaWatchId;
+  const earlierPublishedWatch = () => sourceCollections.youtubeVideos.filter((item) => !decemberWatchIds.includes(item.id));
+  const canvaWatchFirst = () => earlierPublishedWatch()[0]?.id === canvaWatchId;
   function reconcileCanvaWatchOrder(state) {
     if (!canvaWatchFirst() || state.contentMigrationIds.includes(canvaWatchOrderId)) return state;
     const index = state.youtubeVideos.findIndex((item) => item.id === canvaWatchId);
-    if (index > 0) state.youtubeVideos.unshift(...state.youtubeVideos.splice(index, 1));
+    const firstOlder = state.youtubeVideos.findIndex((item) => !decemberWatchIds.includes(item.id));
+    if (firstOlder >= 0 && index > firstOlder) state.youtubeVideos.splice(firstOlder, 0, ...state.youtubeVideos.splice(index, 1));
     state.contentMigrationIds.push(canvaWatchOrderId);
     return state;
   }
@@ -260,13 +285,14 @@
     'youtubeVideos_20261020_gemini_notebook_live_2',
     'youtubeVideos_20261013_gemini_notebook_live_1',
   ];
-  const notebookWatchOrderPublished = () => notebookWatchIds.every((id, index) => sourceCollections.youtubeVideos[index]?.id === id);
+  const notebookWatchOrderPublished = () => notebookWatchIds.every((id, index) => earlierPublishedWatch()[index]?.id === id);
   function reconcileNotebookWatchOrder(state) {
     if (!notebookWatchOrderPublished() || state.contentMigrationIds.includes(notebookWatchOrderId)) return state;
     // Reorder existing records only, preserving edits, visibility, deletions and
     // the relative order of every unrelated record. Later explicit saves win.
     const selected = notebookWatchIds.flatMap((id) => state.youtubeVideos.filter((item) => item.id === id));
-    state.youtubeVideos = [...selected, ...state.youtubeVideos.filter((item) => !notebookWatchIds.includes(item.id))];
+    const december = state.youtubeVideos.filter((item) => decemberWatchIds.includes(item.id));
+    state.youtubeVideos = [...december, ...selected, ...state.youtubeVideos.filter((item) => !decemberWatchIds.includes(item.id) && !notebookWatchIds.includes(item.id))];
     state.contentMigrationIds.push(notebookWatchOrderId);
     return state;
   }
@@ -508,6 +534,7 @@
       reconcileNovemberLive(value, seenWatchIds);
       reconcileNotebookWatchOrder(value);
       reconcileLiveFourThumbnail(value);
+      reconcileDecemberWatch(value, seenWatchIds);
       reconcileGalaxyMaterials(value);
       reconcileGalaxySelectedImages(value);
       reconcileCnuImages(value);

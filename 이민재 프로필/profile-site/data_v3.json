@@ -1,6 +1,26 @@
 {
   "youtubeVideos": [
     {
+      "id": "youtubeVideos_20261206_ges_deeper_understanding",
+      "visible": true,
+      "title": "표현 방식을 바꾸어 깊이 있는 이해하기",
+      "link": "https://www.youtube.com/watch?v=7O7i8U93ONI",
+      "images": [
+        "uploads/20261206-ges-deeper-understanding-1.webp"
+      ],
+      "image": "uploads/20261206-ges-deeper-understanding-1.webp"
+    },
+    {
+      "id": "youtubeVideos_20261210_rocket_canva_bulk_graduation",
+      "visible": true,
+      "title": "[GEG대전 로켓라이브] Canva 대량 제작으로 졸업식 준비 한방에 끝내기",
+      "link": "https://youtu.be/g1OZzkv83n8",
+      "images": [
+        "uploads/20261210-rocket-canva-bulk-graduation-1.webp"
+      ],
+      "image": "uploads/20261210-rocket-canva-bulk-graduation-1.webp"
+    },
+    {
       "id": "youtubeVideos_20261007_canva_korea",
       "visible": true,
       "title": "기초부터 교실 활용까지 Canva의 정석",
@@ -354,6 +374,159 @@
     }
   ],
   "lectures": [
+    {
+      "id": "lectures_20261210_rocket_canva_bulk_graduation",
+      "visible": true,
+      "title": "[GEG대전 로켓라이브] Canva 대량 제작으로 졸업식 준비 한방에 끝내기",
+      "org": "GEG 대전 · 2026.12.10",
+      "year": "2026",
+      "category": "Canva·에듀테크",
+      "topic": "Canva·에듀테크",
+      "link": "https://youtu.be/g1OZzkv83n8",
+      "images": [
+        "uploads/20261210-rocket-canva-bulk-graduation-1.webp",
+        "uploads/20261210-rocket-canva-bulk-graduation-2.webp",
+        "uploads/20261210-rocket-canva-bulk-graduation-3.webp"
+      ],
+      "image": "uploads/20261210-rocket-canva-bulk-graduation-1.webp",
+      "highlight": false,
+      "linkLabel": "라이브 다시보기"
+    },
+    {
+      "id": "lectures_20261207_hosudon_notebook",
+      "visible": true,
+      "title": "NotebookLM을 활용한 수업자료 분석 및 학습자료 제작",
+      "org": "호수돈여자중학교 · 2026.12.07 · 강의 자료",
+      "year": "2026",
+      "category": "Google",
+      "topic": "Google",
+      "link": "",
+      "images": [
+        "uploads/20261207-hosudon-notebook-1.webp",
+        "uploads/20261207-hosudon-notebook-2.webp",
+        "uploads/20261207-hosudon-notebook-3.webp"
+      ],
+      "image": "uploads/20261207-hosudon-notebook-1.webp",
+      "highlight": false
+    },
+    {
+      "id": "lectures_20261206_ges_deeper_understanding",
+      "visible": true,
+      "title": "표현 방식을 바꾸어 깊이 있는 이해하기",
+      "org": "Google AI Educator Series 7/14 · G-CREATOR · 2026.12.06",
+      "year": "2026",
+      "category": "Google",
+      "topic": "Google",
+      "link": "https://www.youtube.com/watch?v=7O7i8U93ONI",
+      "images": [
+        "uploads/20261206-ges-deeper-understanding-1.webp",
+        "uploads/20261206-ges-deeper-understanding-2.webp",
+        "uploads/20261206-ges-deeper-understanding-3.webp"
+      ],
+      "image": "uploads/20261206-ges-deeper-understanding-1.webp",
+      "highlight": false,
+      "linkLabel": "라이브 다시보기"
+    },
+    {
+      "id": "lectures_20261201_west_dcc_digital_education",
+      "visible": true,
+      "title": "2026년 대전 서부 디지털 교육혁신 연수",
+      "org": "대전서부교육지원청 · 대전컨벤션센터(DCC) · 2026.12.01",
+      "year": "2026",
+      "category": "Google",
+      "topic": "Google",
+      "link": "",
+      "images": [
+        "uploads/20261201-west-dcc-digital-education-1.webp",
+        "uploads/20261201-west-dcc-digital-education-2.webp",
+        "uploads/20261201-west-dcc-digital-education-3.webp"
+      ],
+      "image": "uploads/20261201-west-dcc-digital-education-1.webp",
+      "highlight": false
+    },
+    {
+      "id": "lectures_20261130_daedeok_ai_focused_school",
+      "visible": true,
+      "title": "대덕초 AI 중점학교 교원연수",
+      "org": "대덕초등학교 · 2026.11.30",
+      "year": "2026",
+      "category": "교사 업무·학급경영",
+      "topic": "교사 업무·학급경영",
+      "link": "",
+      "images": [
+        "uploads/20261130-daedeok-ai-focused-school-1.webp",
+        "uploads/20261130-daedeok-ai-focused-school-2.webp",
+        "uploads/20261130-daedeok-ai-focused-school-3.webp"
+      ],
+      "image": "uploads/20261130-daedeok-ai-focused-school-1.webp",
+      "highlight": false
+    },
+    {
+      "id": "lectures_20261125_special_education_claude",
+      "visible": true,
+      "title": "Claude 활용 특수교육 수준별 자료 제작과 관리",
+      "org": "대전특수교육원 · 2026.11.25",
+      "year": "2026",
+      "category": "AI",
+      "topic": "AI",
+      "link": "",
+      "images": [
+        "uploads/20261125-special-education-claude-1.webp",
+        "uploads/20261125-special-education-claude-2.webp",
+        "uploads/20261125-special-education-claude-3.webp"
+      ],
+      "image": "uploads/20261125-special-education-claude-1.webp",
+      "highlight": false
+    },
+    {
+      "id": "lectures_20261118_west_district6_teachers",
+      "visible": true,
+      "title": "대전 서부 6지구 자율장학",
+      "org": "대전 서부 6지구 · 2026.11.18",
+      "year": "2026",
+      "category": "AI",
+      "topic": "AI",
+      "link": "",
+      "images": [
+        "uploads/20261118-west-district6-teachers-1.webp",
+        "uploads/20261118-west-district6-teachers-2.webp",
+        "uploads/20261118-west-district6-teachers-3.webp"
+      ],
+      "image": "uploads/20261118-west-district6-teachers-1.webp",
+      "highlight": false
+    },
+    {
+      "id": "lectures_20261117_chungbuk_master_teachers",
+      "visible": true,
+      "title": "충북 수석교사 메타교육 연구회",
+      "org": "충북 수석교사 메타교육 연구회 · 2026.11.17",
+      "year": "2026",
+      "category": "AI",
+      "topic": "AI",
+      "link": "",
+      "images": [
+        "uploads/20261117-chungbuk-master-teachers-1.webp",
+        "uploads/20261117-chungbuk-master-teachers-2.webp",
+        "uploads/20261117-chungbuk-master-teachers-3.webp"
+      ],
+      "image": "uploads/20261117-chungbuk-master-teachers-1.webp",
+      "highlight": false
+    },
+    {
+      "id": "lectures_20261111_gemini_academy_hannam",
+      "visible": true,
+      "title": "Gemini Academy - 청년 AI 역량 강화",
+      "org": "고용노동부 × Google Korea 주관 · 한남대학교 · 주강사 · 2026.11.11–12",
+      "year": "2026",
+      "category": "Google",
+      "topic": "Google",
+      "link": "",
+      "images": [
+        "uploads/20261111-gemini-academy-hannam-1.webp"
+      ],
+      "image": "uploads/20261111-gemini-academy-hannam-1.webp",
+      "highlight": false
+    },
     {
       "id": "lectures_20261103_gemini_notebook_materials_4",
       "visible": true,
