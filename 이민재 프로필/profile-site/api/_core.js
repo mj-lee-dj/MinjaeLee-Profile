@@ -17,16 +17,19 @@ const ID_KEYS = ARRAY_KEYS.filter((key) => key !== 'expertise');
 const OPTIONAL_ID_KEYS = ['featuredProofs'];
 
 function parseCookies(req) {
-  return Object.fromEntries(
-    String(req.headers.cookie || '')
-      .split(';')
-      .map((part) => part.trim())
-      .filter(Boolean)
-      .map((part) => {
-        const index = part.indexOf('=');
-        return [part.slice(0, index), decodeURIComponent(part.slice(index + 1))];
-      }),
-  );
+  const cookies = Object.create(null);
+  for (const part of String(req.headers.cookie || '').split(';')) {
+    const index = part.indexOf('=');
+    if (index < 1) continue;
+    const name = part.slice(0, index).trim();
+    if (name === SESSION_COOKIE && Object.hasOwn(cookies, name)) return Object.create(null);
+    try {
+      cookies[name] = decodeURIComponent(part.slice(index + 1).trim());
+    } catch {
+      if (name === SESSION_COOKIE) return Object.create(null);
+    }
+  }
+  return cookies;
 }
 
 function base64Url(value) {
@@ -48,15 +51,17 @@ function makeSession(secret) {
 function verifySession(req, secret) {
   const token = parseCookies(req)[SESSION_COOKIE];
   if (!token) return null;
-  const [payload, signature] = token.split('.');
-  if (!payload || !signature) return null;
+  const parts = token.split('.');
+  if (parts.length !== 2 || !parts.every((part) => /^[A-Za-z0-9_-]+$/.test(part))) return null;
+  const [payload, signature] = parts;
   const expected = sign(payload, secret);
   const givenBuffer = Buffer.from(signature);
   const expectedBuffer = Buffer.from(expected);
   if (givenBuffer.length !== expectedBuffer.length || !crypto.timingSafeEqual(givenBuffer, expectedBuffer)) return null;
   try {
     const data = JSON.parse(Buffer.from(payload, 'base64url').toString('utf8'));
-    return data.exp > Math.floor(Date.now() / 1000) ? data : null;
+    return Number.isSafeInteger(data.exp) && data.exp > Math.floor(Date.now() / 1000)
+      && typeof data.csrf === 'string' && /^[A-Za-z0-9_-]{32}$/.test(data.csrf) ? data : null;
   } catch {
     return null;
   }

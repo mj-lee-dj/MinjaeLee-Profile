@@ -1,3 +1,4 @@
+const crypto = require('node:crypto');
 const {
   ARRAY_KEYS,
   SESSION_COOKIE,
@@ -23,24 +24,36 @@ function json(res, status, body) {
   res.setHeader('Content-Type', 'application/json; charset=utf-8');
   res.setHeader('Cache-Control', 'no-store');
   res.setHeader('X-Content-Type-Options', 'nosniff');
+  res.setHeader('Referrer-Policy', 'no-referrer');
+  res.setHeader('X-Frame-Options', 'DENY');
   res.end(JSON.stringify(body));
+}
+
+function inputError(message, status = 400) {
+  return Object.assign(new Error(message), { status });
 }
 
 function readBody(req) {
   return new Promise((resolve, reject) => {
-    let raw = '';
+    const chunks = [];
+    let size = 0;
     req.on('data', (chunk) => {
-      raw += chunk;
-      if (Buffer.byteLength(raw) > MAX_IMAGE_BYTES * 2) {
-        reject(new Error('\uc694\uccad \ud06c\uae30\uac00 \ub108\ubb34 \ud07d\ub2c8\ub2e4.'));
+      const bytes = Buffer.from(chunk);
+      size += bytes.length;
+      if (size > MAX_IMAGE_BYTES * 2) {
+        reject(inputError('Request body too large.', 413));
         req.destroy();
+        return;
       }
+      chunks.push(bytes);
     });
     req.on('end', () => {
       try {
-        resolve(raw ? JSON.parse(raw) : {});
+        const data = size ? JSON.parse(Buffer.concat(chunks).toString('utf8')) : {};
+        if (!data || typeof data !== 'object' || Array.isArray(data)) throw new Error();
+        resolve(data);
       } catch {
-        reject(new Error('\uc798\ubabb\ub41c JSON \uc694\uccad\uc785\ub2c8\ub2e4.'));
+        reject(inputError('Invalid JSON object.'));
       }
     });
     req.on('error', reject);
@@ -48,12 +61,14 @@ function readBody(req) {
 }
 
 function sameOrigin(req) {
-  const host = req.headers['x-forwarded-host'] || req.headers.host;
-  if (!host) return false;
+  const origin = req.requestOrigin || (req.headers.host ? 'https://' + req.headers.host : '');
+  if (!origin) return false;
   const source = req.headers.origin || req.headers.referer;
   if (source) {
     try {
-      return new URL(source).host === host;
+      const parsed = new URL(source);
+      if (req.headers.origin && parsed.origin !== source) return false;
+      return parsed.origin === origin;
     } catch {
       return false;
     }
@@ -128,6 +143,46 @@ async function makeBlob(content, encoding = 'utf-8') {
   });
 }
 
+function isImageOfType(type, bytes) {
+  const signatures = {
+    png: (value) => value.subarray(0, 8).equals(Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a])),
+    jpeg: (value) => value.length > 3 && value[0] === 0xff && value[1] === 0xd8 && value[value.length - 2] === 0xff && value[value.length - 1] === 0xd9,
+    gif: (value) => ['GIF87a', 'GIF89a'].includes(value.subarray(0, 6).toString('ascii')),
+    webp: (value) => value.subarray(0, 4).toString('ascii') === 'RIFF' && value.subarray(8, 12).toString('ascii') === 'WEBP',
+  };
+  return Boolean(bytes.length && bytes.length <= MAX_IMAGE_BYTES && signatures[type]?.(bytes));
+}
+
+function gitBlobSha(bytes) {
+  return crypto.createHash('sha1').update('blob ' + bytes.length + '\0').update(bytes).digest('hex');
+}
+
+function checkedImageEntries(rawEntries) {
+  if (rawEntries === undefined) return [];
+  if (!Array.isArray(rawEntries) || rawEntries.length > 256) {
+    throw inputError('Invalid image entries.');
+  }
+  const expectedPrefix = PROJECT_ROOT + '/uploads/';
+  const paths = new Map();
+  const validated = [];
+  for (const entry of rawEntries) {
+    if (!entry || typeof entry.repoPath !== 'string' || typeof entry.sha !== 'string' ||
+        !/^[a-f0-9]{40}$/.test(entry.sha) || !entry.repoPath.startsWith(expectedPrefix)) {
+      throw inputError('Invalid image entry.');
+    }
+    const filename = entry.repoPath.slice(expectedPrefix.length);
+    const match = /^([a-f0-9]{12})\.(png|jpg|webp|gif)$/.exec(filename);
+    if (!match || match[1] !== entry.sha.slice(0, 12)) throw inputError('Invalid image path.');
+    if (paths.has(entry.repoPath)) {
+      if (paths.get(entry.repoPath) !== entry.sha) throw inputError('Conflicting image path.');
+      continue;
+    }
+    paths.set(entry.repoPath, entry.sha);
+    validated.push({ path: entry.repoPath, sha: entry.sha, type: match[2] === 'jpg' ? 'jpeg' : match[2] });
+  }
+  return validated;
+}
+
 async function handleUpload(req, res) {
   const body = await readBody(req);
   const match = String(body.dataUrl || '').match(/^data:image\/(png|jpeg|webp|gif);base64,([A-Za-z0-9+/=]+)$/);
@@ -135,14 +190,10 @@ async function handleUpload(req, res) {
   const extension = match[1] === 'jpeg' ? 'jpg' : match[1];
   const bytes = Buffer.from(match[2], 'base64');
   if (!bytes.length || bytes.length > MAX_IMAGE_BYTES) return json(res, 413, { error: '\uc774\ubbf8\uc9c0\ub294 3MB \uc774\ud558\uc5ec\uc57c \ud569\ub2c8\ub2e4.' });
-  const signatures = {
-    png: (value) => value.subarray(0, 8).equals(Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a])),
-    jpeg: (value) => value.length > 3 && value[0] === 0xff && value[1] === 0xd8 && value[value.length - 2] === 0xff && value[value.length - 1] === 0xd9,
-    gif: (value) => ['GIF87a', 'GIF89a'].includes(value.subarray(0, 6).toString('ascii')),
-    webp: (value) => value.subarray(0, 4).toString('ascii') === 'RIFF' && value.subarray(8, 12).toString('ascii') === 'WEBP',
-  };
-  if (!signatures[match[1]](bytes)) return json(res, 400, { error: '이미지 내용과 파일 형식이 일치하지 않습니다.' });
-  const blob = await makeBlob(match[2], 'base64');
+  const mediaMatches = isImageOfType(match[1], bytes);
+  if (!mediaMatches) return json(res, 400, { error: '이미지 내용과 파일 형식이 일치하지 않습니다.' });
+  const blob = await makeBlob(bytes.toString('base64'), 'base64');
+  if (blob.sha !== gitBlobSha(bytes)) throw new Error('Unexpected image blob ID.');
   const filename = `${blob.sha.slice(0, 12)}.${extension}`;
   return json(res, 200, {
     path: `uploads/${filename}`,
@@ -159,6 +210,7 @@ async function handleSave(req, res, session) {
   const errors = validateData(body.data);
   if (errors.length) return json(res, 400, { error: '\ub370\uc774\ud130 \uac80\uc99d\uc5d0 \uc2e4\ud328\ud588\uc2b5\ub2c8\ub2e4.', details: errors });
 
+  const validatedImages = checkedImageEntries(body.imageEntries);
   const { commitSha: latestCommitSha, data: currentData } = await getCurrentData();
   if (!body.baseCommitSha || body.baseCommitSha !== latestCommitSha) {
     return json(res, 409, { error: '\ub2e4\ub978 \ubcc0\uacbd\uc774 \uba3c\uc800 \uc800\uc7a5\ub418\uc5c8\uc2b5\ub2c8\ub2e4. \ud604\uc7ac \ud398\uc774\uc9c0\ub97c \uc0c8\ub85c\uace0\uce68\ud55c \ub4a4 \ub2e4\uc2dc \uc218\uc815\ud558\uc138\uc694.' });
@@ -179,21 +231,21 @@ async function handleSave(req, res, session) {
     .replace(/style\.css(\?v=[^"']+)?/g, `style.css?v=${cacheKey}`)
     .replace(/script\.js(\?v=[^"']+)?/g, `script.js?v=${cacheKey}`);
 
-  const imageEntries = Array.isArray(body.imageEntries) ? body.imageEntries : [];
-  const validatedImages = imageEntries.map((entry) => {
-    const expectedPrefix = `${PROJECT_ROOT}/uploads/`;
-    if (!entry || typeof entry.repoPath !== 'string' || !entry.repoPath.startsWith(expectedPrefix) ||
-        !/^[0-9a-f]{40}$/.test(String(entry.sha || ''))) {
-      throw Object.assign(new Error('\uc774\ubbf8\uc9c0 \uc800\uc7a5 \uc815\ubcf4\uac00 \uc798\ubabb\ub418\uc5c8\uc2b5\ub2c8\ub2e4.'), { status: 400 });
-    }
-    return { path: entry.repoPath, sha: entry.sha };
-  });
-
-  const imageAdditions = await Promise.all(validatedImages.map(async (entry) => {
-    const blob = await github(`/git/blobs/${entry.sha}`);
-    if (!blob.content) throw Object.assign(new Error('\uc774\ubbf8\uc9c0 \ube14\ub86d\uc744 \uc77d\uc744 \uc218 \uc5c6\uc2b5\ub2c8\ub2e4.'), { status: 400 });
-    return { path: entry.path, contents: blob.content.replace(/\s/g, '') };
-  }));
+  const imageAdditions = [];
+  for (let start = 0; start < validatedImages.length; start += 6) {
+    const group = await Promise.all(validatedImages.slice(start, start + 6).map(async (entry) => {
+      const blob = await github(`/git/blobs/${entry.sha}`);
+      if (typeof blob.content !== 'string' || blob.encoding !== 'base64' || blob.content.length > MAX_IMAGE_BYTES * 2) {
+        throw inputError('Invalid image blob.');
+      }
+      const bytes = Buffer.from(blob.content, 'base64');
+      if (!isImageOfType(entry.type, bytes) || gitBlobSha(bytes) !== entry.sha) {
+        throw inputError('Invalid image blob.');
+      }
+      return { path: entry.path, contents: bytes.toString('base64') };
+    }));
+    imageAdditions.push(...group);
+  }
   const additions = [
     ...imageAdditions,
     { path: DATA_JS_PATH, contents: Buffer.from(jsContent).toString('base64') },
@@ -232,7 +284,7 @@ module.exports = async function handler(req, res) {
 
     if (action === 'login' && req.method === 'POST') {
       const body = await readBody(req);
-      if (!safeEqual(body.password || '', process.env.ADMIN_PASSWORD)) {
+      if (typeof body.password !== 'string' || !safeEqual(body.password, process.env.ADMIN_PASSWORD)) {
         return json(res, 401, { error: '\ube44\ubc00\ubc88\ud638\uac00 \uc62c\ubc14\ub974\uc9c0 \uc54a\uc2b5\ub2c8\ub2e4.' });
       }
       const token = makeSession(process.env.ADMIN_SESSION_SECRET);
@@ -257,12 +309,12 @@ module.exports = async function handler(req, res) {
     }
     if (action === 'upload-image' && req.method === 'POST') {
       if (req.headers['x-admin-csrf'] !== session.csrf) return json(res, 403, { error: '\ubcf4\uc548 \ud1a0\ud070\uc774 \uc77c\uce58\ud558\uc9c0 \uc54a\uc2b5\ub2c8\ub2e4.' });
-      return handleUpload(req, res);
+      return await handleUpload(req, res);
     }
-    if (action === 'save' && req.method === 'POST') return handleSave(req, res, session);
+    if (action === 'save' && req.method === 'POST') return await handleSave(req, res, session);
     return json(res, 405, { error: '\ud5c8\uc6a9\ub418\uc9c0 \uc54a\ub294 \uc694\uccad\uc785\ub2c8\ub2e4.' });
   } catch (error) {
-    console.error('Admin API error:', error.message);
+    console.error('Admin API request failed:', Number.isInteger(error.status) ? error.status : 500);
     return json(res, error.status && error.status < 500 ? error.status : 500, {
       error: error.status === 401 || error.status === 403
         ? 'GitHub \uc800\uc7a5 \uad8c\ud55c\uc744 \ud655\uc778\ud558\uc138\uc694.'
